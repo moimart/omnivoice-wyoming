@@ -1,0 +1,36 @@
+services:
+  wyoming-omnivoice:
+    build: .
+    container_name: wyoming-omnivoice
+    restart: unless-stopped
+    runtime: nvidia
+    ports:
+      - "10300:10300"
+    volumes:
+      # Drop your voice .wav files in ./voices/ — each becomes a selectable voice.
+      # Optionally drop a matching .txt file with the transcription
+      # (e.g. duke.wav + duke.txt) to skip Whisper auto-transcription.
+      - ./voices:/app/voices
+      # Persist HuggingFace model cache (OmniVoice weights) across rebuilds
+      - omnivoice-hf-cache:/app/hf-cache
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      # Directory containing reference voice WAV files
+      - VOICES_DIR=/app/voices
+      # Default voice (filename without .wav). Leave empty to use first found.
+      - DEFAULT_VOICE=
+      # OmniVoice HuggingFace model id
+      - MODEL_ID=k2-fsa/OmniVoice
+      # cuda:0, cuda:1, cpu, mps, ...
+      - DEVICE=cuda:0
+      # float16 (recommended on GPU) or float32
+      - DTYPE=float16
+      # Generation quality parameters
+      - NUM_STEP=32
+      - SPEED=1.0
+      # Set to true for verbose logging
+      - DEBUG=false
+
+volumes:
+  omnivoice-hf-cache:
